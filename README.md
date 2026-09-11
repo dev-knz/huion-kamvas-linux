@@ -1,4 +1,4 @@
-# kamvas-bridge
+# Huion Kamvas 13 Gen 3 Linux — kamvas-bridge
 
 Linux setup, diagnostics and configurable userspace remapping for the Huion Kamvas 13 Gen 3
 (GS1333, `256c:2008`). The complete dial path has been confirmed on physical
@@ -21,6 +21,20 @@ similar Linux compatibility issues.
 
 Bug reports, testing on other systems, improvements and contributions are
 welcome.
+
+## Features
+
+- Huion Kamvas 13 Gen 3 / GS1333 support
+- Linux Wayland support
+- Hyprland display mapping
+- Configurable tablet buttons
+- Dual dial support
+- Automatic systemd user service
+- Hotplug support
+- HID-BPF integration
+- evdev → uinput remapping
+- Diagnostic and recovery tools
+- No X11/xinput dependency
 
 ## Architecture
 
