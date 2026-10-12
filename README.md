@@ -2,7 +2,7 @@
 
 Linux setup, diagnostics and configurable userspace remapping for the Huion Kamvas 13 Gen 3
 (GS1333, `256c:2008`). The complete dial path has been confirmed on physical
-hardware running CachyOS, Hyprland and Wayland.
+hardware running Arch/CachyOS with Hyprland and niri on Wayland.
 
 > Status: Experimental, tested on real hardware.
 
@@ -25,8 +25,8 @@ welcome.
 ## Features
 
 - Huion Kamvas 13 Gen 3 / GS1333 support
-- Linux Wayland support
-- Hyprland display mapping
+- Linux Wayland support (tested on Hyprland and niri)
+- Hyprland and niri display mapping
 - Configurable tablet buttons
 - Dual dial support
 - Automatic systemd user service
@@ -43,7 +43,7 @@ GS1333 -> huion-switcher -> HID-BPF -> evdev/libinput tablet-pad
        -> kamvas-bridge user service
        -> uinput virtual pointer + virtual keyboard -> applications
 
-HID-BPF stylus -> Hyprland device mapping -> configured Kamvas output
+HID-BPF stylus -> compositor device mapping (Hyprland / niri) -> configured Kamvas output
 ```
 
 Physical testing confirmed:
@@ -283,6 +283,27 @@ To choose another monitor, rerun `configure` with a name from
 ```bash
 PYTHONPATH=src python -m kamvas_bridge hyprland remove
 ```
+
+## niri output mapping
+
+On [niri](https://github.com/YaLTeR/niri), list your connected outputs:
+
+```bash
+niri msg outputs
+```
+
+Then configure the tablet mapping in `~/.config/niri/config.kdl`:
+
+```kdl
+input {
+    tablet {
+        map-to-output "HDMI-A-1"
+    }
+}
+```
+
+Replace `"HDMI-A-1"` with the output name reported by `niri msg outputs` for the
+Kamvas display.
 
 ## Diagnosis and recovery
 
