@@ -12,6 +12,7 @@ from kamvas_bridge.service import (
     install_user_service,
     render_service_unit,
     uninstall_user_service,
+    user_service_paths,
     user_service_state,
 )
 
@@ -144,6 +145,21 @@ class UserServiceTests(unittest.TestCase):
             self.assertFalse(paths.unit.exists())
             self.assertFalse(paths.runtime_root.exists())
             self.assertTrue(unrelated.exists())
+
+    def test_empty_xdg_env_vars_fall_back_to_home_defaults(self) -> None:
+        paths = user_service_paths(
+            home=Path("/home/fallback"),
+            environment={"XDG_CONFIG_HOME": "", "XDG_DATA_HOME": ""},
+        )
+
+        self.assertEqual(
+            paths.unit,
+            Path("/home/fallback/.config/systemd/user") / SERVICE_NAME,
+        )
+        self.assertEqual(
+            paths.runtime_root,
+            Path("/home/fallback/.local/share/kamvas-bridge/runtime"),
+        )
 
 
 if __name__ == "__main__":

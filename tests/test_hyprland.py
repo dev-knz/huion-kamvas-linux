@@ -147,6 +147,20 @@ class HyprlandConfigurationTests(unittest.TestCase):
         self.assertTrue(status.output_present)
         self.assertTrue(status.stylus_present)
 
+    def test_empty_xdg_config_home_falls_back_to_home_hypr(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            hypr = home / ".config" / "hypr"
+            hypr.mkdir(parents=True)
+            (hypr / "hyprland.lua").write_text("-- config\n", encoding="utf-8")
+
+            status = hyprland_status(home=home, environment={"XDG_CONFIG_HOME": ""})
+
+        self.assertTrue(status.detected)
+        self.assertIsNotNone(status.paths)
+        assert status.paths is not None
+        self.assertEqual(status.paths.main, hypr / "hyprland.lua")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -50,8 +50,8 @@ def user_service_paths(
 ) -> UserServicePaths:
     environment = os.environ if environment is None else environment
     home = Path.home() if home is None else home
-    config_home = Path(environment.get("XDG_CONFIG_HOME", home / ".config"))
-    data_home = Path(environment.get("XDG_DATA_HOME", home / ".local" / "share"))
+    config_home = Path(environment.get("XDG_CONFIG_HOME") or (home / ".config"))
+    data_home = Path(environment.get("XDG_DATA_HOME") or (home / ".local" / "share"))
     return UserServicePaths(
         unit=config_home / "systemd" / "user" / SERVICE_NAME,
         runtime_root=data_home / "kamvas-bridge" / "runtime",

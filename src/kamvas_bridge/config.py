@@ -83,7 +83,7 @@ def user_config_path(
 ) -> Path:
     environment = os.environ if environment is None else environment
     home = Path.home() if home is None else home
-    config_home = Path(environment.get("XDG_CONFIG_HOME", home / ".config"))
+    config_home = Path(environment.get("XDG_CONFIG_HOME") or (home / ".config"))
     return config_home / "kamvas-bridge" / "config.toml"
 
 

@@ -49,7 +49,7 @@ def _config_home(
 ) -> Path:
     environment = os.environ if environment is None else environment
     home = Path.home() if home is None else home
-    return Path(environment.get("XDG_CONFIG_HOME", home / ".config")) / "hypr"
+    return Path(environment.get("XDG_CONFIG_HOME") or (home / ".config")) / "hypr"
 
 
 def hyprland_detected(

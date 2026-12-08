@@ -74,6 +74,14 @@ clockwise = "scroll_right"
 
         self.assertEqual(path, Path("/custom/config/kamvas-bridge/config.toml"))
 
+    def test_empty_xdg_config_home_falls_back_to_home(self) -> None:
+        path = user_config_path(
+            home=Path("/home/fallback"),
+            environment={"XDG_CONFIG_HOME": ""},
+        )
+
+        self.assertEqual(path, Path("/home/fallback/.config/kamvas-bridge/config.toml"))
+
     def test_missing_file_uses_internal_defaults(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             config = load_config(Path(directory) / "missing.toml")

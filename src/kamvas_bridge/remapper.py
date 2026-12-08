@@ -161,7 +161,7 @@ async def _hotplug_loop(
 
 def _acquire_instance_lock() -> object | None:
     runtime = os.environ.get("XDG_RUNTIME_DIR")
-    if runtime is None:
+    if not runtime:
         return None
 
     try:
