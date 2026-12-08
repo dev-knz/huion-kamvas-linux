@@ -90,7 +90,8 @@ zoom_in    zoom_out
 Other strings are parsed as a small generic keyboard chord: any reasonable
 combination of `ctrl`, `shift`, `alt`, and `super`, plus exactly one supported
 normal key. Parsing is case-insensitive. Letters, digits, `F1`–`F12`, common
-navigation keys, and names including `space`, `escape`, `enter`, `tab`,
+navigation keys, bracket/punctuation keys (`[`, `]`, `,`, `.`, `/`, `\`, `;`,
+`'`, `` ` ``), and names including `space`, `escape`, `enter`, `tab`,
 `backspace`, `delete`, `minus`, and `equal` are supported.
 
 The pointer device exposes only pointer/scroll capabilities. A separate

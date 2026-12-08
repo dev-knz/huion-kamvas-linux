@@ -237,8 +237,8 @@ PYTHONPATH=src python -m kamvas_bridge service restart
 
 Shortcut parsing is case-insensitive and accepts zero or more of `ctrl`,
 `shift`, `alt`, and `super`, followed by one normal key, such as `ctrl+c`,
-`ctrl+shift+z`, `alt+tab`, `shift+x`, `space`, `escape`, `enter`, `delete`, or
-`f5`. Special actions are `disabled`, `scroll_up`, `scroll_down`,
+`ctrl+shift+z`, `alt+tab`, `shift+x`, `[`, `]`, `space`, `escape`, `enter`,
+`delete`, or `f5`. Special actions are `disabled`, `scroll_up`, `scroll_down`,
 `scroll_left`, `scroll_right`, `zoom_in`, and `zoom_out`.
 
 `zoom_in` emits a complete `Ctrl+Shift+=` press/release sequence and `zoom_out`

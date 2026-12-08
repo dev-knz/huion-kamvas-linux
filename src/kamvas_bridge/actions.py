@@ -17,9 +17,18 @@ KEY_MINUS = 12
 KEY_EQUAL = 13
 KEY_BACKSPACE = 14
 KEY_TAB = 15
+KEY_LEFTBRACE = 26
+KEY_RIGHTBRACE = 27
 KEY_ENTER = 28
 KEY_LEFTCTRL = 29
+KEY_SEMICOLON = 39
+KEY_APOSTROPHE = 40
+KEY_GRAVE = 41
 KEY_LEFTSHIFT = 42
+KEY_BACKSLASH = 43
+KEY_COMMA = 51
+KEY_DOT = 52
+KEY_SLASH = 53
 KEY_LEFTALT = 56
 KEY_SPACE = 57
 KEY_F1 = 59
@@ -97,7 +106,16 @@ _KEY_CODES = {
     "equal": KEY_EQUAL,
     "backspace": KEY_BACKSPACE,
     "tab": KEY_TAB,
+    "leftbrace": KEY_LEFTBRACE,
+    "rightbrace": KEY_RIGHTBRACE,
     "enter": KEY_ENTER,
+    "semicolon": KEY_SEMICOLON,
+    "apostrophe": KEY_APOSTROPHE,
+    "grave": KEY_GRAVE,
+    "backslash": KEY_BACKSLASH,
+    "comma": KEY_COMMA,
+    "dot": KEY_DOT,
+    "slash": KEY_SLASH,
     "space": KEY_SPACE,
     "home": KEY_HOME,
     "up": KEY_UP,
@@ -118,6 +136,19 @@ _KEY_ALIASES = {
     "pgdn": "pagedown",
     "-": "minus",
     "=": "equal",
+    "[": "leftbrace",
+    "]": "rightbrace",
+    "lbracket": "leftbrace",
+    "rbracket": "rightbrace",
+    ";": "semicolon",
+    "'": "apostrophe",
+    "`": "grave",
+    "backtick": "grave",
+    "\\": "backslash",
+    ",": "comma",
+    ".": "dot",
+    "period": "dot",
+    "/": "slash",
 }
 
 _KEY_CODES.update(zip("1234567890", range(2, 12), strict=True))

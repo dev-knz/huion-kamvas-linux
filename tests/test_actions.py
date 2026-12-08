@@ -8,11 +8,15 @@ from kamvas_bridge.actions import (
     ActionInvocation,
     DisabledAction,
     KEY_EQUAL,
+    KEY_LEFTBRACE,
     KEY_LEFTCTRL,
     KEY_LEFTSHIFT,
     KEY_MINUS,
+    KEY_RIGHTBRACE,
+    KEY_SLASH,
     KeyboardShortcutAction,
     REL_WHEEL,
+    SUPPORTED_KEY_CODES,
     format_action,
     parse_action,
     parse_keyboard_shortcut,
@@ -172,6 +176,28 @@ class ActionTests(unittest.TestCase):
         self.assertEqual(format_action(parse_action("scroll_up")), "scroll_up")
         self.assertEqual(format_action(parse_action("zoom_in")), "zoom_in")
         self.assertEqual(format_action(parse_action("Shift+Ctrl+Z")), "ctrl+shift+z")
+
+    def test_supports_bracket_and_punctuation_keys(self) -> None:
+        self.assertEqual(parse_action("["), KeyboardShortcutAction((KEY_LEFTBRACE,)))
+        self.assertEqual(parse_action("]"), KeyboardShortcutAction((KEY_RIGHTBRACE,)))
+        self.assertEqual(
+            parse_action("lbracket"), KeyboardShortcutAction((KEY_LEFTBRACE,))
+        )
+        self.assertEqual(
+            parse_action("rbracket"), KeyboardShortcutAction((KEY_RIGHTBRACE,))
+        )
+        self.assertEqual(
+            parse_action("ctrl+/"),
+            KeyboardShortcutAction((KEY_LEFTCTRL, KEY_SLASH)),
+        )
+        for token in (";", "'", "`", "backtick", "\\", ",", ".", "period", "/"):
+            with self.subTest(token=token):
+                parsed = parse_action(token)
+                self.assertIsInstance(parsed, KeyboardShortcutAction)
+                assert isinstance(parsed, KeyboardShortcutAction)
+                self.assertTrue(set(parsed.key_codes) <= SUPPORTED_KEY_CODES)
+        self.assertIn(KEY_LEFTBRACE, SUPPORTED_KEY_CODES)
+        self.assertIn(KEY_RIGHTBRACE, SUPPORTED_KEY_CODES)
 
 
 if __name__ == "__main__":
