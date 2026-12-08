@@ -107,6 +107,38 @@ def _write_if_changed(path: Path, content: str) -> bool:
     return True
 
 
+def _sync_runtime_package(package_source: Path, target_package: Path) -> None:
+    """Replace the managed runtime package cleanly without leaving stale files."""
+
+    staging = target_package.with_name(f".{target_package.name}.staging")
+    backup = target_package.with_name(f".{target_package.name}.old")
+    if staging.exists():
+        shutil.rmtree(staging)
+    if backup.exists():
+        shutil.rmtree(backup)
+
+    shutil.copytree(
+        package_source,
+        staging,
+        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
+    )
+    moved_existing = False
+    try:
+        if target_package.exists():
+            os.replace(target_package, backup)
+            moved_existing = True
+        os.replace(staging, target_package)
+    except BaseException:
+        if moved_existing and not target_package.exists() and backup.exists():
+            os.replace(backup, target_package)
+        if staging.exists():
+            shutil.rmtree(staging, ignore_errors=True)
+        raise
+    else:
+        if backup.exists():
+            shutil.rmtree(backup, ignore_errors=True)
+
+
 def install_user_service(
     *,
     paths: UserServicePaths | None = None,
@@ -122,12 +154,7 @@ def install_user_service(
 
     paths.runtime_root.mkdir(parents=True, exist_ok=True)
     if package_source.resolve() != paths.package.resolve():
-        shutil.copytree(
-            package_source,
-            paths.package,
-            dirs_exist_ok=True,
-            ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
-        )
+        _sync_runtime_package(package_source, paths.package)
     system_python = Path("/usr/bin/python")
     if python_executable is None:
         executable: Path | str = (
@@ -220,7 +247,12 @@ def uninstall_user_service(*, paths: UserServicePaths | None = None) -> None:
 
     paths = user_service_paths() if paths is None else paths
     state = user_service_state(unit_path=paths.unit)
-    if state.installed:
+    if state.enabled or state.active_state in {
+        "active",
+        "activating",
+        "deactivating",
+        "reloading",
+    }:
         disable_user_service()
     try:
         paths.unit.unlink()

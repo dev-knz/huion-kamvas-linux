@@ -161,6 +161,67 @@ class UserServiceTests(unittest.TestCase):
             Path("/home/fallback/.local/share/kamvas-bridge/runtime"),
         )
 
+    def test_reinstall_removes_stale_runtime_files(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source" / "kamvas_bridge"
+            source.mkdir(parents=True)
+            (source / "__main__.py").write_text("pass\n", encoding="utf-8")
+            obsolete = source / "obsolete.py"
+            obsolete.write_text("OLD = True\n", encoding="utf-8")
+            paths = UserServicePaths(
+                unit=root / "config" / "systemd" / "user" / SERVICE_NAME,
+                runtime_root=root / "data" / "kamvas-bridge" / "runtime",
+            )
+
+            install_user_service(
+                paths=paths,
+                package_source=source,
+                python_executable="/usr/bin/python",
+            )
+            self.assertTrue((paths.package / "obsolete.py").is_file())
+
+            obsolete.unlink()
+            install_user_service(
+                paths=paths,
+                package_source=source,
+                python_executable="/usr/bin/python",
+            )
+
+            self.assertFalse((paths.package / "obsolete.py").exists())
+            self.assertEqual(
+                sorted(path.name for path in paths.runtime_root.iterdir()),
+                ["kamvas_bridge"],
+            )
+
+    def test_uninstall_skips_disable_for_inactive_disabled_unit(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = UserServicePaths(
+                unit=root / "config" / "systemd" / "user" / SERVICE_NAME,
+                runtime_root=root / "data" / "kamvas-bridge" / "runtime",
+            )
+            paths.unit.parent.mkdir(parents=True)
+            paths.unit.write_text("unit\n", encoding="utf-8")
+            paths.package.mkdir(parents=True)
+            (paths.package / "__main__.py").write_text("pass\n", encoding="utf-8")
+            with (
+                patch(
+                    "kamvas_bridge.service.user_service_state",
+                    return_value=ServiceState(
+                        True, "not-found", "disabled", "inactive", "dead"
+                    ),
+                ),
+                patch("kamvas_bridge.service.disable_user_service") as disable,
+                patch("kamvas_bridge.service._run_systemctl") as systemctl,
+            ):
+                uninstall_user_service(paths=paths)
+
+            disable.assert_not_called()
+            systemctl.assert_called_once_with(["daemon-reload"], check=True)
+            self.assertFalse(paths.unit.exists())
+            self.assertFalse(paths.runtime_root.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
