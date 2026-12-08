@@ -60,9 +60,9 @@ and `BTN_0` through `BTN_6` events created by upstream HID-BPF. It does not
 parse hidraw, duplicate the upstream decoder, or apply arbitrary debounce.
 Hidraw remains a compatibility fallback for unsupported kernels/distributions.
 
-The configurable button shortcuts and new bottom-dial zoom mapping are covered
-by hardware-independent tests but still require their final real-device test on
-CachyOS + Hyprland + Wayland.
+The configurable button shortcuts and bottom-dial zoom mapping are also
+confirmed on real hardware (CachyOS + Wayland) in addition to being covered by
+hardware-independent tests.
 
 ## Installation from a checkout
 

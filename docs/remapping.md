@@ -106,8 +106,7 @@ rejected with a location-specific error.
 
 ## Hardware status
 
-The upstream button codes and both dial event streams were observed on physical
-GS1333 hardware. The top-dial virtual pointer scrolling was also confirmed in
-real applications. The newly introduced BTN shortcut output, separate virtual
-keyboard, and default bottom-dial zoom still require final physical validation
-on CachyOS + Hyprland + Wayland.
+The upstream button codes, both dial event streams, top-dial virtual pointer
+scrolling, configurable BTN shortcut output, separate virtual keyboard, and
+default bottom-dial zoom have all been confirmed on physical GS1333 hardware
+running CachyOS + Wayland.
