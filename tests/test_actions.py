@@ -13,6 +13,7 @@ from kamvas_bridge.actions import (
     KEY_MINUS,
     KeyboardShortcutAction,
     REL_WHEEL,
+    format_action,
     parse_action,
     parse_keyboard_shortcut,
 )
@@ -165,6 +166,12 @@ class ActionTests(unittest.TestCase):
 
         self.assertIn((EV_KEY, 44, 0), keyboard.events)
         self.assertIn((EV_KEY, KEY_LEFTCTRL, 0), keyboard.events)
+
+    def test_formats_special_and_shortcut_actions(self) -> None:
+        self.assertEqual(format_action(parse_action("disabled")), "disabled")
+        self.assertEqual(format_action(parse_action("scroll_up")), "scroll_up")
+        self.assertEqual(format_action(parse_action("zoom_in")), "zoom_in")
+        self.assertEqual(format_action(parse_action("Shift+Ctrl+Z")), "ctrl+shift+z")
 
 
 if __name__ == "__main__":

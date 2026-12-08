@@ -16,6 +16,7 @@ from .actions import (
     ActionEmitter,
     ActionInvocation,
     SUPPORTED_KEY_CODES,
+    format_action,
 )
 from .config import ConfigError, RemapperConfig, default_config, load_config, user_config_path
 from .diagnostics import (
@@ -55,10 +56,6 @@ BUTTON_NAMES_BY_CODE = {
 
 class RemapperError(RuntimeError):
     """Raised when the evdev/uinput remapper cannot start."""
-
-
-class _TerminationRequested(Exception):
-    """Internal clean shutdown requested by systemd."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -164,12 +161,15 @@ def _acquire_instance_lock() -> object | None:
     if not runtime:
         return None
 
+    lock = None
     try:
         import fcntl
 
         lock = open(Path(runtime) / "kamvas-bridge-remapper.lock", "w")
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
     except (OSError, ImportError) as error:
+        if lock is not None:
+            lock.close()
         raise RemapperError("another remapper instance is already running") from error
     return lock
 
@@ -201,8 +201,57 @@ def _create_virtual_devices(uinput_class: type) -> tuple[object, object]:
     return pointer, keyboard
 
 
-def _request_termination(_signum: int, _frame: object) -> None:
-    raise _TerminationRequested
+def _format_dial_summary(configuration: RemapperConfig) -> str:
+    top_cw = format_action(configuration.top_dial.clockwise)
+    top_ccw = format_action(configuration.top_dial.counterclockwise)
+    bottom_cw = format_action(configuration.bottom_dial.clockwise)
+    bottom_ccw = format_action(configuration.bottom_dial.counterclockwise)
+    return (
+        f"top dial -> {top_cw}/{top_ccw}; "
+        f"bottom dial -> {bottom_cw}/{bottom_ccw}"
+    )
+
+
+async def _run_hotplug_session(
+    emitter: ActionEmitter,
+    translator: EventTranslator,
+    input_device_class: type,
+    *,
+    scan_interval: float,
+) -> int:
+    loop = asyncio.get_running_loop()
+    terminated = False
+    task = asyncio.create_task(
+        _hotplug_loop(
+            emitter,
+            translator,
+            input_device_class,
+            scan_interval=scan_interval,
+        )
+    )
+
+    def _handle_sigterm() -> None:
+        nonlocal terminated
+        terminated = True
+        task.cancel()
+
+    signal_registered = False
+    try:
+        loop.add_signal_handler(signal.SIGTERM, _handle_sigterm)
+        signal_registered = True
+    except (NotImplementedError, RuntimeError, ValueError):
+        signal_registered = False
+
+    try:
+        await task
+    except asyncio.CancelledError:
+        if terminated:
+            return 0
+        raise
+    finally:
+        if signal_registered:
+            loop.remove_signal_handler(signal.SIGTERM)
+    return 0
 
 
 def run_remapper(*, scan_interval: float = 1.0) -> int:
@@ -236,33 +285,21 @@ def run_remapper(*, scan_interval: float = 1.0) -> int:
     print(f"remapper config: {config_source}")
     print(f"virtual pointer created: {pointer.device}")
     print(f"virtual keyboard created: {keyboard.device}")
-    print("top dial -> vertical scroll; bottom dial -> zoom")
-
-    previous_sigterm: object | None = None
-    try:
-        previous_sigterm = signal.getsignal(signal.SIGTERM)
-        signal.signal(signal.SIGTERM, _request_termination)
-    except (OSError, ValueError):
-        previous_sigterm = None
+    print(_format_dial_summary(configuration))
 
     try:
-        asyncio.run(
-            _hotplug_loop(
+        return asyncio.run(
+            _run_hotplug_session(
                 emitter,
                 EventTranslator(configuration),
                 InputDevice,
                 scan_interval=scan_interval,
             )
         )
-    except _TerminationRequested:
-        return 0
     except KeyboardInterrupt:
         return 130
     finally:
-        if previous_sigterm is not None:
-            signal.signal(signal.SIGTERM, previous_sigterm)
         keyboard.close()
         pointer.close()
         if lock is not None:
             lock.close()
-    return 0

@@ -1,6 +1,12 @@
+import asyncio
+import os
+import signal
+import tempfile
 import unittest
+from unittest.mock import patch
 
 from kamvas_bridge.actions import (
+    ActionEmitter,
     ActionInvocation,
     DisabledAction,
     KeyboardShortcutAction,
@@ -26,7 +32,11 @@ from kamvas_bridge.remapper import (
     REL_WHEEL,
     REL_WHEEL_HI_RES,
     EventTranslator,
+    RemapperError,
+    _acquire_instance_lock,
     _create_virtual_devices,
+    _format_dial_summary,
+    _run_hotplug_session,
 )
 
 
@@ -129,6 +139,68 @@ class RemapperTests(unittest.TestCase):
         )
         self.assertEqual(pointer.capabilities[EV_KEY], [BTN_LEFT])
         self.assertNotIn(EV_REL, keyboard.capabilities)
+
+    def test_formats_dial_summary_from_configured_actions(self) -> None:
+        config = parse_config(
+            '[top_dial]\nclockwise = "scroll_down"\ncounterclockwise = "scroll_up"\n'
+            '[bottom_dial]\nclockwise = "ctrl+s"\ncounterclockwise = "disabled"\n'
+        )
+
+        self.assertEqual(
+            _format_dial_summary(config),
+            "top dial -> scroll_down/scroll_up; bottom dial -> ctrl+s/disabled",
+        )
+
+    def test_instance_lock_closes_file_when_lock_is_already_held(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            opened_handles: list[object] = []
+            real_open = open
+
+            def tracking_open(*args: object, **kwargs: object) -> object:
+                handle = real_open(*args, **kwargs)
+                opened_handles.append(handle)
+                return handle
+
+            with patch.dict(os.environ, {"XDG_RUNTIME_DIR": directory}):
+                first = _acquire_instance_lock()
+                assert first is not None
+                try:
+                    with (
+                        patch("builtins.open", side_effect=tracking_open),
+                        self.assertRaisesRegex(RemapperError, "already running"),
+                    ):
+                        _acquire_instance_lock()
+                    self.assertEqual(len(opened_handles), 1)
+                    self.assertTrue(getattr(opened_handles[0], "closed"))
+                finally:
+                    first.close()
+
+    def test_instance_lock_skips_when_xdg_runtime_dir_is_empty(self) -> None:
+        with patch.dict(os.environ, {"XDG_RUNTIME_DIR": ""}):
+            self.assertIsNone(_acquire_instance_lock())
+
+    def test_hotplug_session_exits_cleanly_on_sigterm(self) -> None:
+        class DummyOutput:
+            def write(self, event_type: int, code: int, value: int) -> None:
+                pass
+
+            def syn(self) -> None:
+                pass
+
+        async def run_and_terminate() -> int:
+            loop = asyncio.get_running_loop()
+            loop.call_later(0.02, os.kill, os.getpid(), signal.SIGTERM)
+            return await _run_hotplug_session(
+                ActionEmitter(DummyOutput(), DummyOutput()),
+                EventTranslator(),
+                object,
+                scan_interval=1.0,
+            )
+
+        with patch("kamvas_bridge.remapper._keypad_devices", return_value=[]):
+            status = asyncio.run(run_and_terminate())
+
+        self.assertEqual(status, 0)
 
 
 if __name__ == "__main__":

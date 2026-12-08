@@ -191,6 +191,28 @@ def parse_action(value: str) -> Action:
     return special if special is not None else parse_keyboard_shortcut(normalized)
 
 
+_SPECIAL_ACTION_NAMES: dict[Action, str] = {
+    action: name for name, action in _SPECIAL_ACTIONS.items()
+}
+_CODE_NAMES: dict[int, str] = {
+    **{code: name for name, code in _KEY_CODES.items()},
+    **{code: name for name, code in _MODIFIER_CODES.items()},
+}
+
+
+def format_action(action: Action) -> str:
+    """Format a parsed action into a concise human-readable label."""
+
+    special = _SPECIAL_ACTION_NAMES.get(action)
+    if special is not None:
+        return special
+    if isinstance(action, ScrollAction):
+        return f"scroll({action.event_code}:{action.value:+d})"
+    if isinstance(action, KeyboardShortcutAction):
+        return "+".join(_CODE_NAMES.get(code, str(code)) for code in action.key_codes)
+    return repr(action)
+
+
 @dataclass(slots=True)
 class ActionEmitter:
     """Emit complete actions to separate pointer and keyboard devices."""
